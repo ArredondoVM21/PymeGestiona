@@ -714,6 +714,29 @@ def resumen_rendiciones_empresa(
     return respuesta.data or []
 
 
+def listar_rendiciones_control_fiscal(
+    empresa_id: int,
+) -> list:
+    """
+    Datos tributarios de todas las rendiciones de la empresa,
+    para el control del crédito fiscal (HU14, HU15 y HU16).
+    """
+    cliente = obtener_cliente_supabase()
+
+    respuesta = (
+        cliente.table("rendiciones")
+        .select(
+            "id, usuario_id, tipo_documento, rut_emisor, proveedor, "
+            "folio, fecha_documento, categoria, monto_neto, iva, "
+            "monto_total, estado, fecha_envio"
+        )
+        .eq("empresa_id", empresa_id)
+        .execute()
+    )
+
+    return respuesta.data or []
+
+
 def resolver_rendicion(
     rendicion_id: int,
     empresa_id: int,

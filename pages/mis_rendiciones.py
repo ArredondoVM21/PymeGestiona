@@ -110,19 +110,30 @@ st.write("")
 # FILTROS
 # =========================================================
 
-filtro_1, filtro_2, filtro_3 = st.columns([1, 1, 1.4])
+ESTADOS_FILTRO = ["Todos", "Pendiente", "Reenviada", "Aprobada", "Rechazada"]
 
-with filtro_1:
-    filtro_estado = st.selectbox(
-        "Estado",
-        ["Todos", "Pendiente", "Reenviada", "Aprobada", "Rechazada"],
-    )
+if st.session_state.get("mis_filtro_estado") not in ESTADOS_FILTRO:
+    st.session_state["mis_filtro_estado"] = "Todos"
 
-with filtro_2:
-    filtro_riesgo = st.selectbox("Nivel de riesgo", ["Todos", "Bajo", "Medio", "Alto"])
+filtros_activos = st.session_state["mis_filtro_estado"] != "Todos"
 
-with filtro_3:
-    busqueda = st.text_input("Buscar", placeholder="Proveedor o folio")
+# En el celular los filtros ocupan media pantalla: se pliegan.
+with st.expander("🔎 Buscar y filtrar", expanded=filtros_activos):
+    filtro_1, filtro_2, filtro_3 = st.columns([1, 1, 1.4])
+
+    with filtro_1:
+        filtro_estado = st.selectbox(
+            "Estado",
+            ESTADOS_FILTRO,
+            format_func=lambda e: "Rechazada (por corregir)" if e == "Rechazada" else e,
+            key="mis_filtro_estado",
+        )
+
+    with filtro_2:
+        filtro_riesgo = st.selectbox("Nivel de riesgo", ["Todos", "Bajo", "Medio", "Alto"])
+
+    with filtro_3:
+        busqueda = st.text_input("Buscar", placeholder="Proveedor o folio")
 
 rendiciones_filtradas = [
     rendicion
@@ -139,6 +150,15 @@ rendiciones_filtradas = [
 if not rendiciones_filtradas:
     st.warning("No existen rendiciones que coincidan con los filtros.")
     st.stop()
+
+# Primero lo que requiere acción del trabajador.
+PRIORIDAD_ESTADO = {"Rechazada": 0, "Pendiente": 1, "Reenviada": 1, "Aprobada": 2}
+rendiciones_filtradas.sort(
+    key=lambda r: (
+        PRIORIDAD_ESTADO.get(r["estado"], 3),
+        -int(r["id"]),
+    )
+)
 
 st.caption(f"Mostrando {len(rendiciones_filtradas)} de {len(rendiciones)} rendiciones.")
 

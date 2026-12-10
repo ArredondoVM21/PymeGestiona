@@ -273,6 +273,15 @@ def formatear_moneda(valor) -> str:
         return "$0"
 
 
+try:
+    from zoneinfo import ZoneInfo
+
+    ZONA_CHILE = ZoneInfo("America/Santiago")
+
+except Exception:  # sin base de zonas horarias: se muestra en UTC
+    ZONA_CHILE = None
+
+
 def formatear_fecha(valor, con_hora: bool = True) -> str:
     """
     Convierte fechas ISO de Supabase a dd-mm-aaaa (hh:mm).
@@ -284,6 +293,10 @@ def formatear_fecha(valor, con_hora: bool = True) -> str:
         fecha = datetime.fromisoformat(
             str(valor).replace("Z", "+00:00")
         )
+
+        # Supabase guarda en UTC: se muestra en hora de Chile.
+        if fecha.tzinfo is not None and ZONA_CHILE is not None:
+            fecha = fecha.astimezone(ZONA_CHILE)
 
         formato = "%d-%m-%Y %H:%M" if con_hora else "%d-%m-%Y"
         return fecha.strftime(formato)
